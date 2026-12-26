@@ -7,6 +7,7 @@ import type { TFunction } from 'i18next';
 import {
   backUp,
   listBackups,
+  openBackup,
   readBackup,
   removeBackup,
   type DriveFile,
@@ -102,7 +103,7 @@ export default function IcloudBackups() {
           text: t('backup.restore'),
           onPress: () =>
             guard(async () => {
-              setReport(await restoreBundle(openBundle(await bytesOf(file.name))));
+              setReport(await restoreBundle(await openBackup(await bytesOf(file.name))));
             }),
         },
         {

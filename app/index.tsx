@@ -42,6 +42,7 @@ import { purgeExpiredTrash } from '../src/backup/trash';
 import { clearMissingCovers, clearPlaceholderCovers } from '../src/books/covers';
 import { relabelLanguages } from '../src/books/save';
 import { BackupOffer, RestoreOffer } from '../src/ui/Safekeeping';
+import { privacyNoteSettled } from '../src/ui/PrivacyNote';
 import { subscribeToRestores } from '../src/backup/changes';
 import { syncOnLaunch } from '../src/cloud/sync';
 import { space, usePalette } from '../src/theme';
@@ -167,6 +168,7 @@ export default function Home() {
       removeDemoFiles();
       await quietly(async () => removeUnusedSources(await storedFileReferences()));
     }
+    await privacyNoteSettled();
     // Once ever, and it says so: a cover quietly taken off a book is a change
     // to the shelf, and the books it happened to are the ones worth looking up
     // again. Silence here would be the app tidying somebody's library behind

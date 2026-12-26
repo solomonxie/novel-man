@@ -1644,5 +1644,32 @@
     "answer": "ANSWER",
     "swipeHint": "← Review later   ·   Understood →",
     "summary": "{{known}} understood · {{later}} to review this round"
+  },
+  "incoming": {
+    "title": "Add to Novel Man",
+    "newBook": "New book",
+    "existing": "Add to a book",
+    "looksLike": "Looks like {{title}}.",
+    "go": "Continue",
+    "pick": "Add to which book?",
+    "search": "Search your shelf",
+    "cancel": "Cancel",
+    "onlyOne": "Pick one file to add to a book."
+  },
+  "privacy": {
+    "title": "Your manuscript\nstays on this phone",
+    "sub": "Works offline. No account, no ads, no tracking.",
+    "deviceTitle": "Kept on your device",
+    "deviceBody": "Books, notes and characters are stored here. There are no Novel Man servers.",
+    "storageTitle": "Your own storage, if you turn it on",
+    "storageBody": "iCloud backup is off by default. Your own cloud bucket is used only if you add one.",
+    "onlineTitle": "What goes online",
+    "onlineBody": "The main search and book lookups send your words, title or ISBN to Open Library, Google Books, Apple and, for Chinese, Douban. Downloads come from the site you pick. Web pictures, formulas and diagrams in a book may load as you read. AI features send text to the provider whose key you add.",
+    "sourceTitle": "Open source",
+    "sourceBody": "Anyone can read the code and check these promises.",
+    "gotIt": "Got it",
+    "row": "Privacy",
+    "code": "Source code",
+    "footer": "Novel Man is open source."
   }
 }

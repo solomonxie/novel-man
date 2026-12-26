@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { router, Stack, useFocusEffect } from '../src/navigation/router';
 import { useTranslation } from 'react-i18next';
 import i18n from '../src/i18n';
@@ -16,7 +16,8 @@ import { setUiLanguage, SUPPORTED, type UiLanguage } from '../src/i18n';
 import { appearances, setAppearance, useAppearance, type Appearance } from '../src/theme/appearance';
 import { openWorkQueue, useWorkFeed } from '../src/ui/WorkQueue';
 import { PickerSheet } from '../src/ui/PickerSheet';
-import { Row, Section } from '../src/ui/primitives';
+import { Hint, Row, Section } from '../src/ui/primitives';
+import { PrivacyNote, SOURCE_URL } from '../src/ui/PrivacyNote';
 import { offers } from '../src/store/scope';
 import { space, usePalette } from '../src/theme';
 
@@ -43,6 +44,7 @@ export default function SettingsPage() {
   const work = useWorkFeed();
   const [languageOpen, setLanguageOpen] = useState(false);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   /**
    * The shelf, for one number. Loaded here rather than passed in: the flag
    * count is the whole of what the row says, and a page that reads it itself
@@ -139,10 +141,19 @@ export default function SettingsPage() {
         <AiKeysSettings />
         <CloudSettings />
         <BackupSettings />
+        <View style={{ marginTop: space.xl }}>
+          <Section>
+            <Row label={t('privacy.row')} value="›" onPress={() => setPrivacyOpen(true)} />
+            <Row label={t('privacy.code')} value="↗" onPress={() => void Linking.openURL(SOURCE_URL)} last />
+          </Section>
+          <Hint>{t('privacy.footer')}</Hint>
+        </View>
         {/* Last, under everything a reader actually sets: this one is for the
             author, and it swaps the whole library. */}
         <DemoModeSettings />
       </ScrollView>
+
+      <PrivacyNote visible={privacyOpen} onClose={() => setPrivacyOpen(false)} />
 
       <PickerSheet
         visible={languageOpen}

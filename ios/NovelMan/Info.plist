@@ -18,6 +18,9 @@
 			<key>LSItemContentTypes</key>
 			<array>
 				<string>public.plain-text</string>
+				<string>public.utf8-plain-text</string>
+				<string>public.text</string>
+				<string>public.html</string>
 				<string>net.daringfireball.markdown</string>
 				<string>org.openxmlformats.wordprocessingml.document</string>
 				<string>org.idpf.epub-container</string>

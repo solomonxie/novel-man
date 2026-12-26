@@ -50,6 +50,7 @@ first; tapping one (`ai-request/[id]`) shows the prompt and the reply.
  └─────────────────────────────────────────────────┘
  iCloud keeps what you made — notes, characters, progress, settings —
  and not the books.
+ Stored as one state file plus each book file once (`files/`); no daily copies.
  None connected.
  blocked   iCloud Drive is off on this device
            Settings → your name → iCloud → iCloud Drive → turn on

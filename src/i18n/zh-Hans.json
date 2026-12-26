@@ -1644,5 +1644,32 @@
     "answer": "答案",
     "swipeHint": "← 稍后复习   ·   已理解 →",
     "summary": "本轮 {{known}} 张已理解 · {{later}} 张待复习"
+  },
+  "incoming": {
+    "title": "添加到 Novel Man",
+    "newBook": "新书",
+    "existing": "添加到已有的书",
+    "looksLike": "看起来像《{{title}}》。",
+    "go": "继续",
+    "pick": "添加到哪本书？",
+    "search": "搜索书架",
+    "cancel": "取消",
+    "onlyOne": "一次选一个文件，才能添加到已有的书。"
+  },
+  "privacy": {
+    "title": "你的书稿\n留在这部手机上",
+    "sub": "离线可用。无需账号，没有广告，不做跟踪。",
+    "deviceTitle": "保存在你的设备上",
+    "deviceBody": "书籍、笔记和人物资料都存在本机。Novel Man 没有自己的服务器。",
+    "storageTitle": "你自己的存储，开启后才用",
+    "storageBody": "iCloud 备份默认关闭。只有你添加了自己的云存储桶，才会用到它。",
+    "onlineTitle": "哪些内容会联网",
+    "onlineBody": "首页搜索和查找书籍信息时，你输入的文字、书名或 ISBN 会发送给 Open Library、Google 图书、Apple，中文内容还会发给豆瓣。下载内容来自你选的网站。阅读时，书中的网络图片、公式和图表可能需要联网加载。AI 功能会把文本发送给你所添加密钥对应的服务商。",
+    "sourceTitle": "开源",
+    "sourceBody": "任何人都可以查看代码，核实这些承诺。",
+    "gotIt": "知道了",
+    "row": "隐私",
+    "code": "源代码",
+    "footer": "Novel Man 是开源软件。"
   }
 }

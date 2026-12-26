@@ -1,0 +1,56 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Novel Man — shared-in file</title>
+<style>
+body{margin:0;background:#222;font:15px -apple-system,system-ui,sans-serif;color:#eee;display:flex;gap:32px;justify-content:center;align-items:flex-start;padding:24px;flex-wrap:wrap}
+.phone{width:340px;height:700px;background:#0b0b0d;border-radius:36px;border:8px solid #000;position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;padding:48px 16px 16px}
+h1{font-size:28px;margin:0 0 4px}.sub{color:#888;margin-bottom:16px}
+.card{background:#1c1c1f;border-radius:14px;padding:14px;margin-bottom:12px}
+.shelf{display:flex;gap:10px;overflow:hidden}.book{width:90px;height:130px;border-radius:6px;background:#2a3a55;font-size:12px;padding:6px;box-sizing:border-box}
+.scrim{position:absolute;inset:0;background:#000a;display:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1c1c1f;border-radius:20px 20px 0 0;padding:18px 16px 24px;transform:translateY(100%);transition:.25s;max-height:85%;overflow:auto}
+.on .scrim{display:block}.on .sheet{transform:none}
+.title{font-weight:600;font-size:17px}.file{color:#888;font-size:13px;margin:2px 0 14px}
+.opt{display:flex;gap:10px;align-items:center;padding:12px;border-radius:12px;background:#26262a;margin-bottom:8px;cursor:pointer;border:1.5px solid transparent}
+.opt.sel{border-color:#4f8cff}.dot{width:18px;height:18px;border-radius:50%;border:2px solid #666;flex:none}.sel .dot{border-color:#4f8cff;background:radial-gradient(#4f8cff 45%,transparent 50%)}
+.hint{color:#9bb8ff;font-size:13px;margin:4px 2px 10px}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;border:0;background:#4f8cff;color:#fff;font-size:16px;margin-top:8px}.btn.ghost{background:none;color:#888}
+.row{padding:12px;border-bottom:1px solid #2a2a2e;cursor:pointer}.row small{color:#888;display:block}
+input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:0;background:#26262a;color:#eee;margin-bottom:8px}
+.ch{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #2a2a2e;font-size:14px}.tag{font-size:12px;padding:2px 8px;border-radius:8px}
+.new{background:#1f4d33;color:#7ee0a5}.chg{background:#554a1c;color:#f0d878}.same{background:#333;color:#999}
+.toast{position:absolute;left:16px;right:16px;bottom:24px;background:#2d6a4f;border-radius:12px;padding:12px;display:none}
+.steps{max-width:300px}.steps button{display:block;width:100%;text-align:left;margin:4px 0;padding:10px;border-radius:10px;border:0;background:#333;color:#eee;cursor:pointer}.steps button.cur{background:#4f8cff}
+</style>
+<div class=steps><h3>Demo flow</h3>
+<button data-go=share>1 · Other app: Share</button>
+<button data-go=sheet>2 · Choose where it goes</button>
+<button data-go=pick>3 · Pick an existing book</button>
+<button data-go=review>4 · Review merge</button>
+<button data-go=done>5 · Done + undo</button>
+<p style="color:#888;font-size:13px">Tap inside the phone too. Option A (new book) skips 3–4.</p></div>
+<div class=phone id=p><div class=screen id=s></div><div class=scrim></div><div class=sheet id=sh></div><div class=toast id=t></div></div>
+<script>
+const $=q=>document.querySelector(q),p=$('#p'),s=$('#s'),sh=$('#sh'),t=$('#t');
+let choice='existing',book='净魂师';
+const shelf='<h1>Novel Man</h1><div class=sub>153 books</div><div class=card>Reading</div><div class=shelf><div class=book>净魂师</div><div class=book>Holy Bible ESV</div><div class=book>C++ Core Guidelines</div></div>';
+function mark(n){document.querySelectorAll('.steps button').forEach(b=>b.classList.toggle('cur',b.dataset.go==n))}
+function open(h){sh.innerHTML=h;p.classList.add('on')}function close(){p.classList.remove('on')}
+const go={
+share(){mark('share');t.style.display='none';close();s.innerHTML='<div class=sub style="margin-top:20px">Files · 净魂师-第八卷.txt</div><div class=card>Share sheet</div><div class=card style="display:flex;gap:12px"><div class=book style="width:56px;height:56px;border-radius:12px;height:56px;cursor:pointer" id=app>Novel Man</div><div class=book style="width:56px;height:56px;border-radius:12px;background:#333">Mail</div><div class=book style="width:56px;height:56px;border-radius:12px;background:#333">Notes</div></div><div class=sub>Tap Novel Man →</div>';$('#app').onclick=go.sheet},
+sheet(){mark('sheet');s.innerHTML=shelf;t.style.display='none';draw()},
+pick(){mark('pick');s.innerHTML=shelf;open('<div class=title>Add to which book?</div><input placeholder="Search your shelf" value="净魂">'+['净魂师|8% · 3 volumes','Holy Bible ESV|99%','C++ Core Guidelines|4%'].map(r=>{const[a,b]=r.split('|');return `<div class=row data-b="${a}">${a}<small>${b}</small></div>`}).join('')+'<button class="btn ghost" id=bk>Back</button>');
+ sh.querySelectorAll('.row').forEach(r=>r.onclick=()=>{book=r.dataset.b;go.review()});$('#bk').onclick=go.sheet},
+review(){mark('review');s.innerHTML=shelf;open(`<div class=title>Add to ${book}</div><div class=file>Compare, then confirm. Nothing is overwritten yet.</div>
+<div class=ch><span>第 1–120 章</span><span class="tag same">unchanged</span></div><div class=ch><span>第 121 章</span><span class="tag chg">wording differs ›</span></div><div class=ch><span>第 122–133 章</span><span class="tag new">12 new</span></div>
+<div class=hint>Changed chapters: choose which wording to keep. New chapters can be skipped.</div><button class=btn id=ok>Add 12 chapters</button><button class="btn ghost" id=bk>Back</button>`);$('#ok').onclick=go.done;$('#bk').onclick=go.pick},
+done(){mark('done');close();s.innerHTML=shelf;t.style.display='block';t.innerHTML=`Added 12 chapters to ${book} &nbsp; <b style="float:right">Undo</b>`}};
+function draw(){open(`<div class=title>Add to Novel Man</div><div class=file>净魂师-第八卷.txt · 4.2 MB</div>
+<div class="opt ${choice=='new'?'sel':''}" data-c=new><span class=dot></span>New book</div>
+<div class="opt ${choice=='existing'?'sel':''}" data-c=existing><span class=dot></span>Add to a book ›</div>
+<div class=hint>Looks like 净魂师 — pre-selected.</div><button class=btn id=go>Continue</button><button class="btn ghost" id=cx>Cancel</button>`);
+ sh.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{choice=o.dataset.c;draw()});
+ $('#go').onclick=()=>choice=='new'?(book='New book',go.done2()):go.pick();$('#cx').onclick=close}
+go.done2=()=>{mark('done');close();t.style.display='block';t.innerHTML='Imported as a new book &nbsp; <b style="float:right">Undo</b>'};
+document.querySelectorAll('.steps button').forEach(b=>b.onclick=()=>go[b.dataset.go]());go.share();
+</script>

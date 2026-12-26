@@ -95,6 +95,43 @@ public class IcloudDrive: NSObject {
     }
   }
 
+  @objc(files:resolve:reject:)
+  func files(
+    _ folder: String, resolve: @escaping RCTPromiseResolveBlock, reject: RCTPromiseRejectBlock
+  ) {
+    guard let documents = documentsURL() else { return reject(UNAVAILABLE, UNAVAILABLE_TEXT, nil) }
+    let root = documents.appendingPathComponent(folder)
+    guard let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil) else {
+      return resolve([])
+    }
+    var names: [String] = []
+    for case let url as URL in walker {
+      var name = url.lastPathComponent
+      if name.hasPrefix(".") && url.pathExtension == "icloud" {
+        name = String(name.dropFirst().dropLast(".icloud".count))
+      }
+      guard !name.hasPrefix(".") else { continue }
+      let relative = url.deletingLastPathComponent().path.replacingOccurrences(of: root.path, with: "")
+      names.append(folder + relative + "/" + name)
+    }
+    resolve(names)
+  }
+
+  @objc(excludeFromBackup:resolve:reject:)
+  func excludeFromBackup(
+    _ path: String, resolve: @escaping RCTPromiseResolveBlock, reject: RCTPromiseRejectBlock
+  ) {
+    var url = URL(fileURLWithPath: path)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    do {
+      try url.setResourceValues(values)
+      resolve(nil)
+    } catch {
+      reject("exclude_failed", error.localizedDescription, error)
+    }
+  }
+
   @objc(copyOut:toPath:resolve:reject:)
   func copyOut(
     _ name: String, toPath: String,

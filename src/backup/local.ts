@@ -19,6 +19,7 @@ import { buildBundle, openBundle, type OpenedBundle } from './bundle';
 import { withBase } from './chain';
 import { BundleError, dateOf, dayStamp, secondStamp, type BundleAbout } from './format';
 import { recordAttempt } from './attempts';
+import { keepOutOfDeviceBackup } from './deviceBackup';
 
 /**
  * The copies that never leave the device, and the only ones that are instant,
@@ -62,6 +63,7 @@ const BASE = 'backup.weeklyBase';
 function folder(): Directory {
   const dir = new Directory(Paths.document, FOLDER);
   if (!dir.exists) dir.create({ intermediates: true });
+  keepOutOfDeviceBackup(dir);
   return dir;
 }
 

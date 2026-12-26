@@ -17,6 +17,10 @@ type NativeDrive = {
   /** Every bundle in the container. Retention is decided here, not natively. */
   list(): Promise<DriveFile[]>;
   remove(name: string): Promise<void>;
+  /** Every file under a folder of the container, as paths relative to it. */
+  files(folder: string): Promise<string[]>;
+  /** Keeps a folder out of the device's iCloud backup, which would count it a second time. */
+  excludeFromBackup(path: string): Promise<void>;
 };
 
 /** Null on Android, and in any build this module was not compiled into. */

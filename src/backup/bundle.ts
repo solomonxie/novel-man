@@ -14,6 +14,7 @@ import {
   BUNDLE_VERSION,
   BundleError,
   CHANGES_VERSION,
+  EXTERNAL_VERSION,
   bundleName,
   validate,
   type BundleAbout,
@@ -37,7 +38,9 @@ const SNAPSHOT = 'snapshot.json';
  */
 export async function buildBundle(
   bookIds?: string[],
-  daily?: { light: Set<string>; changes: Changes; about: BundleAbout }
+  daily?: { light: Set<string>; changes: Changes; about: BundleAbout },
+  /** Hands each file to the caller as it is read, so the bundle itself carries none and none is held. */
+  sink?: AssetSink
 ): Promise<ExportFile & { about: BundleAbout }> {
   const ids = bookIds ?? (await listBookIds());
   const assets: Record<string, Uint8Array> = {};
@@ -49,9 +52,9 @@ export async function buildBundle(
     if (!record) continue;
     if (light) {
       for (const table of HEAVY_CARRIED) delete record.carried?.[table];
-      books.push({ ...(await withAssets(record, assets, { light })), fromBase: true });
+      books.push({ ...(await withAssets(record, assets, { light, sink })), fromBase: true });
     } else {
-      books.push(await withAssets(record, assets));
+      books.push(await withAssets(record, assets, { sink }));
     }
     // Every book here is a synchronous file read — `await readBookRecord` is a
     // microtask, not a yield, so without this the whole loop runs as one
@@ -62,8 +65,9 @@ export async function buildBundle(
 
   const snapshot: Snapshot = {
     format: BUNDLE_FORMAT,
-    version: daily ? CHANGES_VERSION : BUNDLE_VERSION,
+    version: sink ? EXTERNAL_VERSION : daily ? CHANGES_VERSION : BUNDLE_VERSION,
     ...(daily ? { changes: daily.changes } : {}),
+    ...(sink ? { external: true } : {}),
     createdAt: Date.now(),
     app: 'novel-man',
     books,
@@ -86,6 +90,7 @@ export async function buildBundle(
   ];
   let assetBytes = 0;
   for (const [path, bytes] of Object.entries(assets)) {
+    if (sink) continue;
     entries.push({ path, bytes });
     assetBytes += bytes.length;
   }
@@ -102,6 +107,9 @@ export async function buildBundle(
 }
 
 type Entry = { path: string; bytes: Uint8Array };
+
+export type AssetSink = (path: string, bytes: Uint8Array) => Promise<void>;
+const SUNK = new Uint8Array(0);
 
 /**
  * What a person can read, in the same zip as what the app can restore.
@@ -292,8 +300,12 @@ export function readAbout(bytes: Uint8Array): BundleAbout | null {
 async function withAssets(
   record: BookRecord,
   assets: Record<string, Uint8Array>,
-  { light = false }: { light?: boolean } = {}
+  { light = false, sink }: { light?: boolean; sink?: AssetSink } = {}
 ): Promise<BundledBook> {
+  const put = async (path: string, bytes: Uint8Array) => {
+    if (sink) await sink(path, bytes);
+    assets[path] = sink ? SUNK : bytes;
+  };
   const bundled: BundledBook = { ...record, assets: { portraits: {} } };
   // The file the book was made from, so a restore can put it back rather than
   // ask for it. Without this a restored book reads fine and still counts as
@@ -301,16 +313,16 @@ async function withAssets(
   const source = light ? null : sourceBytes(record);
   if (source) {
     const path = `sources/${record.book.source_hash}.${record.book.source_ext || 'bin'}`;
-    assets[path] = source;
+    await put(path, source);
     bundled.assets.source = path;
   }
   if (record.book.cover_path) {
-    const path = stash(record.book.cover_path, assets, `cover-${record.book.id}`);
+    const path = await stash(record.book.cover_path, put, `cover-${record.book.id}`);
     if (path) bundled.assets.cover = path;
   }
   for (const entity of record.entities) {
     if (!entity.portrait_path) continue;
-    const path = stash(entity.portrait_path, assets, `portrait-${entity.id}`);
+    const path = await stash(entity.portrait_path, put, `portrait-${entity.id}`);
     if (path) bundled.assets.portraits[entity.id] = path;
   }
   if (light) return bundled;
@@ -324,7 +336,7 @@ async function withAssets(
     if (!name || assets[`assets/${name}`]) continue;
     const bytes = readImage(name);
     if (!bytes) continue;
-    assets[`assets/${name}`] = bytes;
+    await put(`assets/${name}`, bytes);
     pictures.push(`assets/${name}`);
     // A book with dozens of drawn illustrations is the whole loop below by
     // itself — one of 139 on a real shelf took 2.5s of this, alone, with the
@@ -344,12 +356,12 @@ function sourceBytes(record: BookRecord): Uint8Array | null {
   }
 }
 
-function stash(uri: string, assets: Record<string, Uint8Array>, name: string) {
+async function stash(uri: string, put: (path: string, bytes: Uint8Array) => Promise<void>, name: string) {
   const bytes = readImage(uri);
   if (!bytes) return null;
   const extension = /\.([a-z0-9]+)$/i.exec(uri)?.[1] ?? 'jpg';
   const path = `assets/${name}.${extension}`;
-  assets[path] = bytes;
+  await put(path, bytes);
   return path;
 }
 

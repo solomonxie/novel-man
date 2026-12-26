@@ -44,6 +44,8 @@ export type Snapshot = {
    * a bundle is restored together with that weekly copy — see `chain.ts`.
    */
   changes?: Changes;
+  /** Source files, covers and pictures are not in this bundle; they sit beside it once each, under `files/`. */
+  external?: boolean;
 };
 
 export type Changes = {
@@ -58,6 +60,7 @@ export type Changes = {
 
 /** A daily copy is a newer shape than an older build can restore on its own. */
 export const CHANGES_VERSION = 4;
+export const EXTERNAL_VERSION = 5;
 
 /**
  * The one page of a backup anybody reads before restoring it: how much is in
@@ -105,7 +108,7 @@ export function validate(snapshot: unknown): Snapshot {
   const candidate = snapshot as Snapshot;
   if (!candidate || candidate.format !== BUNDLE_FORMAT) throw new BundleError('not-a-bundle');
   // A newer bundle may carry fields this build would silently drop on restore.
-  if (candidate.version > CHANGES_VERSION) throw new BundleError('too-new', String(candidate.version));
+  if (candidate.version > EXTERNAL_VERSION) throw new BundleError('too-new', String(candidate.version));
   if (!Array.isArray(candidate.books)) throw new BundleError('unreadable');
   return candidate;
 }

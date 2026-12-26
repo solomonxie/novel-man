@@ -252,3 +252,16 @@ Rules the two pages follow:
  ✓ 1,204 books · en, zh · last published 2 Mar      [[ Add ]]
  ⊗ That URL didn't return a source index.
 ```
+
+## Privacy sheet  `src/ui/PrivacyNote.tsx`
+
+Once per install, on first launch (not in demo or screenshot mode); Got it or a
+swipe closes it. Reopened from Settings → Privacy. Launch alerts wait for it.
+Picture: `../privacy-welcome.png`.
+
+```
+ Settings
+ │ Privacy                                  ›  │
+ │ Source code                              ↗  │
+ Novel Man is open source.
+```

@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTranslation } from 'react-i18next';
 
-import { isAuto, listBackups, readBackup, setAuto, useDriveStatus } from '../backup/icloud';
+import { isAuto, listBackups, openBackup, readBackup, setAuto, useDriveStatus } from '../backup/icloud';
 import { openBundle, readAbout } from '../backup/bundle';
 import { restoreBundle } from '../backup/restore';
 import { subscribeToRestores } from '../backup/changes';
@@ -142,7 +142,7 @@ export function RestoreOffer({ onRestored }: { onRestored: () => void }) {
     try {
       const bytes = await readBackup(newest!.name);
       const about = readAbout(bytes);
-      const report = await restoreBundle(openBundle(bytes), { settings: true });
+      const report = await restoreBundle(await openBackup(bytes), { settings: true });
       onRestored();
       // Pictures put back on books already here are not in any count of
       // restored books, and are the whole of what happened when a backup is

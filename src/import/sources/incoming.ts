@@ -29,7 +29,7 @@ export function handleIncoming(url: string): boolean {
       return true;
     }
     if (!supportedExtensions.includes(extensionOf(name))) return false;
-    enqueueImport({ uri: url, name });
+    router.pushWhenReady({ pathname: '/incoming', params: { uri: url, name } });
     return true;
   }
 

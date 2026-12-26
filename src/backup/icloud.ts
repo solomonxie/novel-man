@@ -8,8 +8,8 @@ import { contentHash } from '../ai/cache';
 import { lastUploadedAnywhere, lastUploadHash, recordUpload } from '../db/jobs';
 import { hasBooks, listBookIds } from '../db/repo';
 import { yieldToUI } from '../async/yield';
-import { buildBundle, fingerprint, openBundle } from './bundle';
-import { bundleName, isBundleName, type BundleAbout } from './format';
+import { buildBundle, fingerprint, openBundle, type AssetSink, type OpenedBundle } from './bundle';
+import { bundleName, isBundleName, type BundleAbout, type Snapshot } from './format';
 import { backedUpAt, libraryToken, markBackedUp, subscribeToChanges, unnoticed } from './changes';
 import { restoreBundle, type RestoreReport } from './restore';
 import { recordAttempt } from './attempts';
@@ -17,18 +17,18 @@ import { recordAttempt } from './attempts';
 const AUTO = 'icloud.auto';
 const RESTORED = 'icloud.restoredAt';
 const STAGED = 'icloud-upload.zip';
+const STAGED_FILE = 'icloud-file.bin';
+/** Source files, covers and pictures: stored once each, never re-uploaded while unchanged. */
+const FILES = 'files';
+const FILE_LEDGER = 'icloud-files';
 /**
- * One file per day, overwritten all day long: `2026-09-27-library-novel-man.zip`.
- * This is not a version history and was never meant to be one — it exists so
- * that deleting the app doesn't delete the work, and for that the newest copy
- * is the answer. A file per write would ask the reader to choose between a
- * thousand of them; a file per day, ten of them kept, is a question someone
- * can actually answer when a day of work went wrong.
+ * Two parts, sized so iCloud holds about one library and never grows with time:
+ * `files/<path>.bin` — every source file, cover and picture, once, uploaded
+ * only when new or changed — and one small state bundle (text, notes, progress,
+ * settings) that replaces yesterday's. Deleting the app doesn't delete the
+ * work; the newest state plus the files is the whole library.
  *
- * What the files cannot say is when each was written, or over what: the 9th's
- * file is only the last thing that happened on the 9th, and the 1st's is gone.
- * `backup_log` in `attempts.ts` is the record of every write, and is why the
- * files are allowed to keep overwriting themselves.
+ * `backup_log` in `attempts.ts` records every write.
  */
 const backupName = () => bundleName('library-novel-man');
 /**
@@ -148,7 +148,25 @@ export async function backUp(): Promise<boolean> {
   running = true;
   try {
     const name = backupName();
-    const bundle = await buildBundle();
+    const listed = new Set(await drive.files(FILES));
+    const current = new Set<string>();
+    const sink: AssetSink = async (path, bytes) => {
+      const file = `${FILES}/${path}.bin`;
+      current.add(file);
+      const hash = contentHash('icloud', fingerprint(bytes));
+      if (listed.has(file) && (await lastUploadHash(FILE_LEDGER, file)) === hash) return;
+      const staged = new File(Paths.cache, STAGED_FILE);
+      if (staged.exists) staged.delete();
+      staged.create();
+      await staged.writeInSlices(bytes, yieldToUI);
+      try {
+        await drive!.copyIn(nativePath(staged), file);
+      } finally {
+        staged.delete();
+      }
+      await unnoticed(() => recordUpload(FILE_LEDGER, file, hash));
+    };
+    const bundle = await buildBundle(undefined, undefined, sink);
     const body = bundle.body as Uint8Array;
     const hash = contentHash('icloud', fingerprint(body));
     if ((await lastUploadHash(LEDGER, name)) === hash) {
@@ -175,6 +193,7 @@ export async function backUp(): Promise<boolean> {
       recordAttempt('icloud', { ok: true, bytes: body.length, name, ...counts(bundle) })
     );
     await prune();
+    for (const file of listed) if (!current.has(file)) await drive.remove?.(file).catch(() => undefined);
     return true;
   } catch (problem) {
     // Recorded and swallowed rather than thrown. A backup must never interrupt
@@ -189,15 +208,15 @@ export async function backUp(): Promise<boolean> {
 }
 
 /**
- * The user pays for iCloud, so a count is what bounds the bill — ten days of
- * daily copies, and the eleventh takes the oldest with it. The bucket tier
+ * The user pays for iCloud, so a count is what bounds the bill — one copy: a new
+ * day's file replaces the last one. The bucket tier
  * keeps everything instead; that is the one that answers "what did this look
  * like in March".
  *
  * Only ever deletes bundles this app named. A file someone dropped in the
  * folder themselves is not ours to tidy up.
  */
-const KEEP = 10;
+const KEEP = 1;
 
 async function prune(): Promise<void> {
   if (!drive?.list || !drive.remove) return;
@@ -212,7 +231,7 @@ async function prune(): Promise<void> {
 }
 
 /**
- * Every backup in the container, newest first — the ten the app keeps, and
+ * Every backup in the container, newest first — the one the app keeps, and
  * anything a reader dropped in the folder themselves.
  */
 /** Shared the same way, and for the same reason, as the status above. */
@@ -241,6 +260,41 @@ export async function readBackup(name: string): Promise<Uint8Array> {
   const staged = new File(Paths.cache, 'icloud-restore.zip');
   if (staged.exists) staged.delete();
   await drive.copyOut(name, nativePath(staged));
+  try {
+    return staged.bytesSync();
+  } finally {
+    staged.delete();
+  }
+}
+
+export async function openBackup(bytes: Uint8Array): Promise<OpenedBundle> {
+  const opened = openBundle(bytes);
+  if (!opened.snapshot.external) return opened;
+  if (!drive) throw new Error('unsupported');
+  for (const path of assetPaths(opened.snapshot)) {
+    try {
+      opened.assets[path] = await fetchFile(`${FILES}/${path}.bin`);
+    } catch {
+      // The book comes back waiting for its file, as it does for any missing source.
+    }
+  }
+  return opened;
+}
+
+function assetPaths(snapshot: Snapshot): string[] {
+  const paths: string[] = [];
+  for (const { assets } of snapshot.books) {
+    if (assets.cover) paths.push(assets.cover);
+    if (assets.source) paths.push(assets.source);
+    paths.push(...Object.values(assets.portraits), ...(assets.pictures ?? []));
+  }
+  return paths;
+}
+
+async function fetchFile(name: string): Promise<Uint8Array> {
+  const staged = new File(Paths.cache, STAGED_FILE);
+  if (staged.exists) staged.delete();
+  await drive!.copyOut(name, nativePath(staged));
   try {
     return staged.bytesSync();
   } finally {
@@ -328,7 +382,7 @@ export async function restoreOnLaunch(): Promise<RestoreReport | null> {
   const bytes = staged.bytesSync();
   staged.delete();
 
-  const report = await restoreBundle(openBundle(bytes), { settings: true });
+  const report = await restoreBundle(await openBackup(bytes), { settings: true });
   await AsyncStorage.setItem(RESTORED, String(Date.now()));
   // The backup only exists because the switch was on before the reinstall.
   await AsyncStorage.setItem(AUTO, 'on');

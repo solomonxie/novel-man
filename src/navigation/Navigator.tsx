@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadUiLanguage } from '../i18n';
 import { Extractor } from '../import/extractor';
 import { WorkOverlay } from '../ui/WorkQueue';
+import { PrivacyNoteOnFirstLaunch } from '../ui/PrivacyNote';
 import { listenForIncoming } from '../import/sources/incoming';
 import { loadAppearance } from '../theme/appearance';
 import { watchForChanges } from '../backup/icloud';
@@ -97,6 +98,7 @@ function Shell({ screen }: { screen?: string }) {
       </ThemeProvider>
       <Extractor />
       <WorkOverlay />
+      <PrivacyNoteOnFirstLaunch skip={Boolean(screen)} />
     </SafeAreaProvider>
   );
 }
